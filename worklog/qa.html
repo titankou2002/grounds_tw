@@ -16,7 +16,6 @@
   .langs { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .langs button { border:0; background:#fff; padding:5px 10px; font-size:13px; font-weight:700; cursor:pointer; color:var(--muted); }
   .langs button.on { background:var(--fg); color:#fff; }
-  .me { border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 9px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
   .nav { max-width:900px; margin:0 auto; padding:0 14px 10px; display:flex; gap:6px; overflow-x:auto; }
   .nav a { flex:none; text-decoration:none; color:var(--fg); background:var(--bg); border-radius:14px; padding:3px 10px; font-size:12.5px; font-weight:700; white-space:nowrap; }
   .nav a small { color:var(--muted); font-weight:600; margin-left:3px; }
@@ -31,8 +30,16 @@
   .tools button { border:0; background:none; color:var(--muted); cursor:pointer; font-size:13px; padding:3px 5px; border-radius:5px; }
   .tools button:hover { background:var(--bg); color:var(--fg); }
   .q { border-top:1px solid var(--line); }
-  .q-row { display:flex; align-items:flex-start; gap:8px; padding:10px 14px; cursor:pointer; }
+  .q-row { display:flex; align-items:flex-start; gap:8px; padding:10px 14px; }
   .q-row:hover { background:#fafbfc; }
+  .ed { outline:none; border-radius:6px; padding:1px 4px; margin:-1px -4px; cursor:text; }
+  .ed:hover { background:#f1f5f9; }
+  .ed:focus { background:#fff; box-shadow:0 0 0 2px #93c5fd; }
+  .t-note.ed:empty::before { content:attr(data-ph); color:#cbd5e1; }
+  .ed.saving { opacity:.5; }
+  button.pill { border:0; cursor:pointer; }
+  .x { flex:none; border:0; background:none; color:#cbd5e1; font-size:18px; line-height:1; cursor:pointer; padding:2px 4px; border-radius:5px; }
+  .x:hover { color:#dc2626; background:#fef2f2; }
   .q-num { flex:none; color:var(--muted); font-size:12.5px; font-weight:700; width:32px; margin-top:2px; }
   .q-text { flex:1; white-space:pre-wrap; }
   .pill { flex:none; font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:10px; color:#fff; margin-top:2px; white-space:nowrap; }
@@ -85,7 +92,6 @@
     <div class="langs">
       <button data-l="tw">繁</button><button data-l="cn">简</button><button data-l="ja">日</button>
     </div>
-    <button class="me" id="me-btn" onclick="openMe()"></button>
   </div>
   <div class="nav" id="nav"></div>
 </header>
@@ -98,20 +104,6 @@
   <label id="mt-l2"></label><textarea id="mt-note" rows="2"></textarea>
   <div id="mt-qwrap"><label id="mt-l3"></label><textarea id="mt-qs" rows="6"></textarea></div>
   <div class="row"><button class="btn ghost" onclick="closeM('m-topic')" id="mt-cancel"></button><button class="btn" id="mt-save" onclick="saveTopic()"></button></div>
-</div></div>
-
-<div class="modal-bg" id="m-q"><div class="modal">
-  <h3 id="mq-h"></h3>
-  <textarea id="mq-text" rows="4"></textarea>
-  <div class="row"><button class="btn ghost" onclick="closeM('m-q')" id="mq-cancel"></button><button class="btn" id="mq-save" onclick="saveQ()"></button></div>
-</div></div>
-
-<div class="modal-bg" id="m-me"><div class="modal">
-  <h3 id="mm-h"></h3>
-  <label id="mm-l1"></label><input type="text" id="mm-name">
-  <label id="mm-l2"></label>
-  <div class="seg"><button class="btn ghost" data-side="tw" onclick="pickSide('tw')"></button><button class="btn ghost" data-side="jp" onclick="pickSide('jp')"></button></div>
-  <div class="row"><button class="btn" id="mm-save" onclick="saveMe()"></button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -138,7 +130,8 @@ const L = {
 const qp = new URLSearchParams(location.search);
 let lang = qp.get('lang') || localStorage.getItem('qa_lang') || 'tw';
 if (!L[lang]) lang = 'tw';
-let me = JSON.parse(localStorage.getItem('qa_me') || 'null');
+// 用 ?lang=ja 或 ?lang=cn 打開的人算日本那邊，其他算台灣
+const SIDE = ['ja','cn'].includes(qp.get('lang')) ? 'jp' : 'tw';
 let data = { topics: [] };
 const openQ = new Set(JSON.parse(sessionStorage.getItem('qa_open') || '[]'));
 let busy = false;
@@ -175,7 +168,6 @@ function applyLabels() {
   document.getElementById('l-back').textContent = t('back');
   document.getElementById('l-addtopic').textContent = t('addtopic');
   document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
-  document.getElementById('me-btn').textContent = me ? `${me.name}（${t(me.side)}）` : t('setName');
 }
 
 function render() {
@@ -195,16 +187,15 @@ function render() {
     return `<section class="topic" id="${tp.id}">
       <div class="t-head">
         <div class="t-num">${i+1}</div>
-        <div class="t-title">${esc(txt(tp.title))}</div>
+        <div class="t-title ed" contenteditable="plaintext-only" spellcheck="false" data-op="title" data-topic="${tp.id}">${esc(txt(tp.title))}</div>
         <div class="t-count">${t('progress')(done, qs.length)}</div>
         <div class="tools">
           <button title="↑" onclick="api({op:'move_topic',topic:'${tp.id}',dir:-1})">↑</button>
           <button title="↓" onclick="api({op:'move_topic',topic:'${tp.id}',dir:1})">↓</button>
-          <button title="✎" onclick="openTopic('${tp.id}')">✎</button>
           <button title="×" onclick="if(confirm(t('delTopic')))api({op:'del_topic',topic:'${tp.id}'})">×</button>
         </div>
       </div>
-      ${note ? `<div class="t-note">${esc(note)}</div>` : ''}
+      <div class="t-note ed" contenteditable="plaintext-only" spellcheck="false" data-op="note" data-topic="${tp.id}" data-ph="${t('note')}">${esc(note)}</div>
       ${qs.map((q, j) => qHtml(tp, q, i, j)).join('')}
       <div class="add-q">
         <input type="text" id="aq-${tp.id}" placeholder="${t('addQ')}" onkeydown="if(event.key==='Enter'&&!event.isComposing)addQ('${tp.id}')">
@@ -218,15 +209,16 @@ function qHtml(tp, q, i, j) {
   const st = qState(q); const open = openQ.has(q.id); const R = q.replies || [];
   const o = origOf(q.text);
   return `<div class="q ${st === 'done' ? 'done' : ''}">
-    <div class="q-row" onclick="toggleQ('${q.id}')">
+    <div class="q-row">
       <div class="q-num">${i+1}-${j+1}</div>
-      <div class="q-text">${esc(txt(q.text))}</div>
-      <span class="pill p-${st}">${t(st)}${R.length ? ' · ' + R.length : ''}</span>
+      <div class="q-text ed" contenteditable="plaintext-only" spellcheck="false" data-op="edit_q" data-topic="${tp.id}" data-q="${q.id}">${esc(txt(q.text))}</div>
+      <button class="pill p-${st}" onclick="toggleQ('${q.id}')" title="${t('reply')}">${t(st)}${R.length ? ' · ' + R.length : ''} ${open ? '▴' : '▾'}</button>
+      <button class="x" title="×" onclick="delQ('${tp.id}','${q.id}',${R.length})">×</button>
     </div>
     ${open ? `<div class="thread">
       ${o ? `<button class="link" onclick="this.nextElementSibling.classList.toggle('show')">${t('orig')}</button><div class="orig">${esc(o)}</div>` : ''}
       ${R.map(r => { const ro = origOf(r.text); return `<div class="r ${r.side}">
-        <div class="r-head"><span class="side ${r.side}">${t(r.side)}</span><b>${esc(r.name)}</b><span>${fmt(r.at)}</span>
+        <div class="r-head"><span class="side ${r.side}">${t(r.side)}</span><span>${fmt(r.at)}</span>
           ${ro ? `<button class="link" onclick="this.closest('.r').querySelector('.orig').classList.toggle('show')">${t('orig')}</button>` : ''}
           <span style="flex:1"></span><button class="link" onclick="if(confirm(t('delR')))api({op:'del_reply',topic:'${tp.id}',q:'${q.id}',reply:'${r.id}'})">×</button></div>
         <div class="r-text">${esc(txt(r.text))}</div>
@@ -238,13 +230,6 @@ function qHtml(tp, q, i, j) {
       </div>
       <div class="q-actions">
         <button class="btn ${st === 'done' ? 'ghost' : 'ok'}" onclick="api({op:'set_q',topic:'${tp.id}',q:'${q.id}',status:'${st === 'done' ? 'open' : 'done'}'})">${st === 'done' ? t('unDone') : '✓ ' + t('markDone')}</button>
-        <span style="flex:1"></span>
-        <div class="tools">
-          <button onclick="api({op:'move_q',topic:'${tp.id}',q:'${q.id}',dir:-1})">↑</button>
-          <button onclick="api({op:'move_q',topic:'${tp.id}',q:'${q.id}',dir:1})">↓</button>
-          <button onclick="openQEdit('${tp.id}','${q.id}')">✎</button>
-          <button onclick="if(confirm(t('delQ')))api({op:'del_q',topic:'${tp.id}',q:'${q.id}'})">×</button>
-        </div>
       </div>
     </div>` : ''}
   </div>`;
@@ -258,14 +243,13 @@ function toggleQ(id) {
 async function addQ(tid) {
   const el = document.getElementById('aq-' + tid); const v = el.value.trim(); if (!v) return;
   el.disabled = true; toast(t('saving'), 20000);
-  const ok = await api({ op:'add_q', topic: tid, text: v, side: me?.side });
+  const ok = await api({ op:'add_q', topic: tid, text: v, side: SIDE });
   if (ok) toast('✓', 800);
 }
 async function sendReply(tid, qid, btn) {
-  if (!me) { openMe(() => sendReply(tid, qid, btn)); return; }
   const el = document.getElementById('rp-' + qid); const v = el.value.trim(); if (!v) return;
   btn.disabled = true; toast(t('saving'), 20000);
-  const ok = await api({ op:'add_reply', topic: tid, q: qid, text: v, name: me.name, side: me.side });
+  const ok = await api({ op:'add_reply', topic: tid, q: qid, text: v, side: SIDE });
   if (ok) toast('✓', 800);
 }
 
@@ -296,46 +280,25 @@ async function saveTopic() {
   if (ok) closeM('m-topic');
 }
 
-// 問題 修改
-let editQ = null;
-function openQEdit(tid, qid) {
-  editQ = [tid, qid];
-  const q = data.topics.find(x => x.id === tid).questions.find(x => x.id === qid);
-  document.getElementById('mq-h').textContent = t('editQ');
-  document.getElementById('mq-cancel').textContent = t('cancel');
-  document.getElementById('mq-save').textContent = t('save');
-  document.getElementById('mq-text').value = txt(q.text);
-  document.getElementById('m-q').classList.add('show');
-}
-async function saveQ() {
-  const v = document.getElementById('mq-text').value.trim(); if (!v) return;
-  const b = document.getElementById('mq-save'); b.disabled = true; b.textContent = t('saving');
-  const ok = await api({ op:'edit_q', topic: editQ[0], q: editQ[1], text: v });
-  b.disabled = false; b.textContent = t('save');
-  if (ok) closeM('m-q');
-}
-
-// 名字
-let meSide = 'tw', meNext = null;
-function openMe(next) {
-  meNext = next || null;
-  meSide = me?.side || (lang === 'tw' ? 'tw' : 'jp');
-  document.getElementById('mm-h').textContent = t('me');
-  document.getElementById('mm-l1').textContent = t('name');
-  document.getElementById('mm-l2').textContent = t('side');
-  document.getElementById('mm-save').textContent = t('save');
-  document.getElementById('mm-name').value = me?.name || '';
-  document.querySelectorAll('[data-side]').forEach(b => b.textContent = t(b.dataset.side));
-  pickSide(meSide);
-  document.getElementById('m-me').classList.add('show');
-}
-function pickSide(s) { meSide = s; document.querySelectorAll('[data-side]').forEach(b => b.className = 'btn ' + (b.dataset.side === s ? '' : 'ghost')); }
-function saveMe() {
-  const n = document.getElementById('mm-name').value.trim(); if (!n) return;
-  me = { name: n, side: meSide }; localStorage.setItem('qa_me', JSON.stringify(me));
-  closeM('m-me'); render();
-  if (meNext) { const f = meNext; meNext = null; f(); }
-}
+// 點文字直接改：離開欄位或按 Enter 就存，Esc 取消
+document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('.ed'); if (el) el.dataset.before = el.innerText.trim(); });
+document.addEventListener('keydown', e => {
+  const el = e.target.closest && e.target.closest('.ed'); if (!el) return;
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); el.blur(); }
+  if (e.key === 'Escape') { el.innerText = el.dataset.before || ''; el.blur(); }
+});
+document.addEventListener('focusout', async e => {
+  const el = e.target.closest && e.target.closest('.ed'); if (!el) return;
+  const v = el.innerText.trim(); if (v === (el.dataset.before || '')) return;
+  const tp = data.topics.find(x => x.id === el.dataset.topic); if (!tp) return;
+  if (el.dataset.op !== 'note' && !v) { el.innerText = el.dataset.before; return; }
+  el.classList.add('saving'); toast(t('saving'), 20000);
+  let body;
+  if (el.dataset.op === 'edit_q') body = { op:'edit_q', topic: tp.id, q: el.dataset.q, text: v };
+  else body = { op:'edit_topic', topic: tp.id, title: el.dataset.op === 'title' ? v : txt(tp.title), note: el.dataset.op === 'note' ? v : txt(tp.note) };
+  if (await api(body)) toast('✓', 800);
+});
+function delQ(tid, qid, n) { if (n && !confirm(t('delQ'))) return; api({ op:'del_q', topic: tid, q: qid }); }
 function closeM(id) { document.getElementById(id).classList.remove('show'); }
 
 document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('qa_lang', lang); render(); });
@@ -344,7 +307,7 @@ document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', 
 // 每 30 秒更新一次（正在打字或有視窗開著時不更新）
 setInterval(() => {
   if (busy || document.hidden || document.querySelector('.modal-bg.show')) return;
-  const a = document.activeElement; if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && a.value) return;
+  const a = document.activeElement; if (a && (a.isContentEditable || ((a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && a.value))) return;
   load();
 }, 30000);
 
