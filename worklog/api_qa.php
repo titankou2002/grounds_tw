@@ -46,12 +46,15 @@ function qa_translate(array $texts) {
     if ($key === '') return $fallback;
 
     $system = "You translate short business messages between a Taiwanese team and their Japanese head office (shoe brand opening a store in Taiwan). "
-        . "For each input string, detect its language and return it in three versions: tw = Traditional Chinese (Taiwan wording), cn = Simplified Chinese, ja = natural polite Japanese (です/ます). "
+        . "For each input string, detect its language and return it in three versions: tw = Traditional Chinese (Taiwan wording), cn = Simplified Chinese (convert every character, mainland wording), ja = natural polite Japanese (です/ます). "
         . "Keep the original meaning, numbers, names, brand names and line breaks. Do not add explanations. If the input is already in a target language, keep that version as is. "
         . "Return only JSON: an array with exactly one object {\"tw\":...,\"cn\":...,\"ja\":...} per input, same order.";
-    $user = json_encode(array_values($texts), JSON_UNESCAPED_UNICODE);
+    $idx = array_keys($todo);
+    $user = json_encode(array_values($todo), JSON_UNESCAPED_UNICODE);
+    $arr = null;
+    for ($try = 0; $try < 2 && !is_array($arr); $try++) {
 
-    $text = '';
+        $text = '';
     if (strpos($key, 'sk-ant-') === 0) {
         [$j, $code] = qa_http('https://api.anthropic.com/v1/messages',
             ['anthropic-version: 2023-06-01', 'x-api-key: ' . $key],
@@ -67,12 +70,14 @@ function qa_translate(array $texts) {
     }
     $text = trim(preg_replace('/^```(?:json)?|```$/m', '', $text));
     $arr = json_decode($text, true);
-    if (!is_array($arr) || count($arr) !== count($texts)) return $fallback;
-    $res = [];
-    foreach ($texts as $i => $orig) {
-        $o = $arr[$i] ?? null;
-        if (trim($orig) === '' || !is_array($o) || empty($o['tw']) || empty($o['cn']) || empty($o['ja'])) { $res[] = $fallback[$i]; continue; }
-        $res[] = ['tw' => (string)$o['tw'], 'cn' => (string)$o['cn'], 'ja' => (string)$o['ja'], 'tx' => 1];
+    if (!is_array($arr) || count($arr) !== count($idx)) $arr = null;
+    }
+    if (!is_array($arr)) return $fallback;
+    $res = $fallback;
+    foreach ($idx as $k => $i) {
+        $o = $arr[$k] ?? null;
+        if (!is_array($o) || empty($o['tw']) || empty($o['cn']) || empty($o['ja'])) continue;
+        $res[$i] = ['tw' => (string)$o['tw'], 'cn' => (string)$o['cn'], 'ja' => (string)$o['ja'], 'tx' => 1];
     }
     return $res;
 }
