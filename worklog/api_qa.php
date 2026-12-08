@@ -29,6 +29,16 @@ function qa_for($d, $side) {
                 unset($d['topics'][$ti]['questions'][$qi]['replies'][$ri]['hist'], $d['topics'][$ti]['questions'][$qi]['replies'][$ri]['editedAt']);
     return $d;
 }
+// 附件只收 api_upload.php 存下來的檔案路徑
+function qa_files($a) {
+    $res = [];
+    foreach ((array)$a as $f) {
+        if (!is_array($f) || !preg_match('#^files/\d{6}/[a-f0-9]{20}\.(jpg|png|webp|gif|pdf|docx|xlsx|pptx|doc|xls|ppt|mp4|mov|webm)$#', (string)($f['url'] ?? ''))) continue;
+        $res[] = ['url' => $f['url'], 'name' => mb_substr((string)($f['name'] ?? ''), 0, 120), 'type' => (string)($f['type'] ?? 'file'), 'size' => (int)($f['size'] ?? 0)];
+        if (count($res) >= 10) break;
+    }
+    return $res;
+}
 function qa_id($p) { return $p . base_convert((string)(int)(microtime(true) * 1000), 10, 36) . bin2hex(random_bytes(2)); }
 
 function qa_http($url, $headers, $payload) {
@@ -116,7 +126,8 @@ switch ($op) {
     case 'add_reply':
     case 'edit_reply':
         $text = qa_str($in['text'] ?? '', 4000);
-        if ($text === '') out(['success' => false, 'error' => 'empty'], 400);
+        $files = qa_files($in['files'] ?? []);
+        if ($text === '' && ($op === 'edit_reply' || !$files)) out(['success' => false, 'error' => 'empty'], 400);
         $tx = qa_translate([$text]);
         $tx[0]['o'] = $text;
         break;
@@ -177,7 +188,7 @@ switch ($op) {
         $T[$ti]['questions'][$qi]['status'] = $st;
         break;
     case 'add_reply':
-        $T[$ti]['questions'][$qi]['replies'][] = ['id' => qa_id('r'), 'name' => qa_str($in['name'] ?? '', 40) ?: ($side === 'jp' ? 'Japan' : 'Taiwan'), 'side' => $side, 'text' => $tx[0], 'at' => $now];
+        $T[$ti]['questions'][$qi]['replies'][] = ['id' => qa_id('r'), 'name' => qa_str($in['name'] ?? '', 40) ?: ($side === 'jp' ? 'Japan' : 'Taiwan'), 'side' => $side, 'text' => $tx[0], 'files' => $files, 'at' => $now];
         break;
     case 'edit_reply':
         // 改回覆：舊版本存進 hist（只有台灣網頁看得到）。日本只能改日本的回覆。

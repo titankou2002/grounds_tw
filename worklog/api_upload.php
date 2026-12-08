@@ -27,6 +27,23 @@ if ((substr($head, 4, 4) === 'ftyp' && in_array(substr($head, 8, 4), $VID_BRANDS
 } elseif (substr($head, 0, 5) === '%PDF-') {
     if ($f['size'] > $MAX_PDF) out(['success' => false, 'error' => 'too_large', 'limit' => '20MB'], 413);
     $type = 'pdf'; $ext = 'pdf';
+} elseif (($_POST['allow'] ?? '') === 'doc' && (substr($head, 0, 4) === "PK\x03\x04" || substr($head, 0, 8) === "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")) {
+    // 問題清單才收 Office 檔：新版（docx/xlsx/pptx，其實是 zip）看裡面的結構，舊版（doc/xls/ppt）看副檔名。
+    if ($f['size'] > 30 * 1024 * 1024) out(['success' => false, 'error' => 'too_large', 'limit' => '30MB'], 413);
+    $oext = strtolower(pathinfo((string)($_POST['name'] ?? $f['name']), PATHINFO_EXTENSION));
+    if (substr($head, 0, 2) === 'PK') {
+        if (!class_exists('ZipArchive')) out(['success' => false, 'error' => 'bad_type'], 415);
+        $z = new ZipArchive();
+        if ($z->open($f['tmp_name']) !== true) out(['success' => false, 'error' => 'bad_type'], 415);
+        if ($z->locateName('word/document.xml') !== false) $ext = 'docx';
+        elseif ($z->locateName('xl/workbook.xml') !== false) $ext = 'xlsx';
+        elseif ($z->locateName('ppt/presentation.xml') !== false) $ext = 'pptx';
+        $z->close();
+    } elseif (in_array($oext, ['doc', 'xls', 'ppt'], true)) {
+        $ext = $oext;
+    }
+    if (!$ext) out(['success' => false, 'error' => 'bad_type'], 415);
+    $type = 'file';
 } else {
     $info = @getimagesize($f['tmp_name']);
     $map = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];

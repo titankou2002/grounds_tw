@@ -65,6 +65,17 @@
   .q-actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; align-items:center; }
   .add-q { display:flex; gap:6px; padding:10px 14px 14px 48px; border-top:1px solid var(--line); }
   .add-topic { text-align:center; margin:20px 0 40px; }
+  .clip { padding:8px 10px; cursor:pointer; display:flex; align-items:center; }
+  .reply-box { align-items:stretch; }
+  .pend { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .pend:empty { display:none; }
+  .files { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; align-items:flex-start; }
+  .files img { width:96px; height:96px; object-fit:cover; border-radius:6px; border:1px solid var(--line); display:block; }
+  .fchip { display:inline-flex; align-items:center; gap:6px; max-width:100%; background:#fff; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:12.5px; color:var(--fg); text-decoration:none; }
+  .fchip b { font-size:10.5px; background:var(--fg); color:#fff; border-radius:4px; padding:1px 5px; flex:none; }
+  .fchip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px; }
+  .fchip button { border:0; background:none; color:var(--muted); cursor:pointer; font-size:14px; padding:0 2px; }
+  a.fchip:hover { border-color:#94a3b8; }
   .jp-link { border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:8px; padding:5px 10px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
   html.jp .jp-link { display:none; }
   html.jp .tools, html.jp .x, html.jp .add-q, html.jp .add-topic, html.jp .q-actions, html.jp .r .link[onclick*="del_reply"] { display:none !important; }
@@ -122,17 +133,17 @@ const L = {
   tw: { title:'問題清單', back:'← 日誌', addtopic:'＋ 新增議題', open:'待回覆', talk:'討論中', done:'已定案', reply:'回覆', send:'送出',
         markDone:'定案', unDone:'取消定案', addQ:'加一個問題…', add:'加入', newTopic:'新增議題', editTopic:'修改議題', topicName:'議題名稱',
         note:'說明（可以空白）', qs:'問題（一行一題）', save:'儲存', cancel:'取消', editQ:'修改問題', orig:'原文', hide:'收起',
-        me:'你是誰', name:'名字', side:'哪一邊', tw:'台灣', jp:'日本', setName:'設定名字', saving:'翻譯儲存中…', txFail:'翻譯沒成功，先存原文', edited:'修改紀錄',
+        me:'你是誰', name:'名字', side:'哪一邊', tw:'台灣', jp:'日本', setName:'設定名字', saving:'翻譯儲存中…', txFail:'翻譯沒成功，先存原文', edited:'修改紀錄', attach:'附加檔案', uploading:'檔案還在上傳', tooBig:'檔案太大', badFile:'不支援這種檔案',
         delTopic:'刪除這個議題和底下所有問題？', delQ:'刪除這個問題和回覆？', delR:'刪除這則回覆？', replyPh:'寫回覆…', progress:(a,b)=>`${a}/${b} 已定案`, empty:'還沒有議題' },
   cn: { title:'问题清单', back:'← 日志', addtopic:'＋ 新增议题', open:'待回复', talk:'讨论中', done:'已定案', reply:'回复', send:'发送',
         markDone:'定案', unDone:'取消定案', addQ:'添加一个问题…', add:'添加', newTopic:'新增议题', editTopic:'修改议题', topicName:'议题名称',
         note:'说明（可以空白）', qs:'问题（一行一题）', save:'保存', cancel:'取消', editQ:'修改问题', orig:'原文', hide:'收起',
-        me:'您是谁', name:'名字', side:'哪一方', tw:'台湾', jp:'日本', setName:'设置名字', saving:'翻译保存中…', txFail:'翻译没成功，先保存原文', edited:'修改记录',
+        me:'您是谁', name:'名字', side:'哪一方', tw:'台湾', jp:'日本', setName:'设置名字', saving:'翻译保存中…', txFail:'翻译没成功，先保存原文', edited:'修改记录', attach:'附加文件', uploading:'文件还在上传', tooBig:'文件太大', badFile:'不支持这种文件',
         delTopic:'删除这个议题和下面所有问题？', delQ:'删除这个问题和回复？', delR:'删除这条回复？', replyPh:'写回复…', progress:(a,b)=>`${a}/${b} 已定案`, empty:'还没有议题' },
   ja: { title:'質問リスト', back:'← 日誌', addtopic:'＋ 議題を追加', open:'回答待ち', talk:'やり取り中', done:'決定', reply:'返信', send:'送信',
         markDone:'決定にする', unDone:'決定を取消', addQ:'質問を追加…', add:'追加', newTopic:'議題を追加', editTopic:'議題を編集', topicName:'議題名',
         note:'説明（空欄可）', qs:'質問（1行に1問）', save:'保存', cancel:'キャンセル', editQ:'質問を編集', orig:'原文', hide:'閉じる',
-        me:'お名前', name:'お名前', side:'所属', tw:'台湾', jp:'日本', setName:'名前を設定', saving:'翻訳・保存中…', txFail:'翻訳できなかったため原文で保存しました', edited:'編集履歴',
+        me:'お名前', name:'お名前', side:'所属', tw:'台湾', jp:'日本', setName:'名前を設定', saving:'翻訳・保存中…', txFail:'翻訳できなかったため原文で保存しました', edited:'編集履歴', attach:'ファイル添付', uploading:'アップロード中です', tooBig:'ファイルが大きすぎます', badFile:'対応していないファイルです',
         delTopic:'この議題と全ての質問を削除しますか？', delQ:'この質問と返信を削除しますか？', delR:'この返信を削除しますか？', replyPh:'返信を入力…', progress:(a,b)=>`${a}/${b} 決定`, empty:'議題はまだありません' },
 };
 const qp = new URLSearchParams(location.search);
@@ -236,11 +247,14 @@ function qHtml(tp, q, i, j) {
         <div class="r-text ed" ${!JP || r.side === 'jp' ? 'contenteditable="plaintext-only"' : ''} spellcheck="false" data-op="edit_reply" data-topic="${tp.id}" data-q="${q.id}" data-reply="${r.id}">${esc(txt(r.text))}</div>
         ${!JP && (r.hist || []).length ? `<button class="link" onclick="this.nextElementSibling.classList.toggle('show')">${t('edited')} ${r.hist.length}</button><div class="orig hist">${r.hist.slice().reverse().map(h => `<div><small>${fmt(h.at)}</small> ${esc(txt(h.text))}</div>`).join('')}</div>` : ''}
         ${ro ? `<div class="orig">${esc(ro)}</div>` : ''}
+        ${filesHtml(r.files)}
       </div>`; }).join('')}
       <div class="reply-box">
         <textarea id="rp-${q.id}" rows="2" placeholder="${t('replyPh')}"></textarea>
+        <label class="btn ghost clip" title="${t('attach')}">📎<input type="file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp4,.mov" onchange="pickFiles('${q.id}',this)"></label>
         <button class="btn" onclick="sendReply('${tp.id}','${q.id}',this)">${t('send')}</button>
       </div>
+      <div class="pend" id="pend-${q.id}">${pendHtml(q.id)}</div>
       <div class="q-actions">
         <button class="btn ${st === 'done' ? 'ghost' : 'ok'}" onclick="api({op:'set_q',topic:'${tp.id}',q:'${q.id}',status:'${st === 'done' ? 'open' : 'done'}'})">${st === 'done' ? t('unDone') : '✓ ' + t('markDone')}</button>
       </div>
@@ -261,10 +275,13 @@ async function addQ(tid) {
   if (ok) toast('✓', 800);
 }
 async function sendReply(tid, qid, btn) {
-  const el = document.getElementById('rp-' + qid); const v = el.value.trim(); if (!v) return;
+  const el = document.getElementById('rp-' + qid); const v = el.value.trim();
+  const files = pend[qid] || [];
+  if (files.some(f => f.loading)) { toast(t('uploading')); return; }
+  if (!v && !files.length) return;
   btn.disabled = true; toast(t('saving'), 20000);
-  const ok = await api({ op:'add_reply', topic: tid, q: qid, text: v, side: SIDE });
-  if (ok) toast('✓', 800);
+  const ok = await api({ op:'add_reply', topic: tid, q: qid, text: v, files, side: SIDE });
+  if (ok) { delete pend[qid]; render(); toast('✓', 800); } else btn.disabled = false;
 }
 
 // 議題 新增／修改
@@ -323,6 +340,39 @@ function jpLink() {
     try { document.execCommand('copy'); done(); } catch (e) {} ta.remove();
   });
   window.open(url, '_blank');
+}
+// 附件
+const pend = {};
+const EXT_ICON = { pdf:'PDF', doc:'Word', docx:'Word', xls:'Excel', xlsx:'Excel', ppt:'PPT', pptx:'PPT', mp4:'影片', mov:'影片', webm:'影片' };
+const extOf = u => (u.split('.').pop() || '').toLowerCase();
+function fileChip(f, extra = '') {
+  const ext = extOf(f.url || f.name || '');
+  return `<a class="fchip" href="${esc(f.url || '#')}" target="_blank" rel="noopener"><b>${EXT_ICON[ext] || ext.toUpperCase()}</b><span>${esc(f.name || ext)}</span>${extra}</a>`;
+}
+function filesHtml(files) {
+  if (!files || !files.length) return '';
+  const imgs = files.filter(f => f.type === 'image'), others = files.filter(f => f.type !== 'image');
+  return `<div class="files">${imgs.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy"></a>`).join('')}${others.map(f => fileChip(f)).join('')}</div>`;
+}
+function pendHtml(qid) {
+  return (pend[qid] || []).map((f, i) => `<span class="fchip pending">${f.loading ? '<b>…</b>' : `<b>${EXT_ICON[extOf(f.url)] || (f.type === 'image' ? 'IMG' : extOf(f.url).toUpperCase())}</b>`}<span>${esc(f.name)}</span><button onclick="pend['${qid}'].splice(${i},1);document.getElementById('pend-${qid}').innerHTML=pendHtml('${qid}')">×</button></span>`).join('');
+}
+async function pickFiles(qid, input) {
+  const list = [...input.files]; input.value = '';
+  pend[qid] = pend[qid] || [];
+  const box = () => { const el = document.getElementById('pend-' + qid); if (el) el.innerHTML = pendHtml(qid); };
+  await Promise.all(list.map(async file => {
+    const item = { name: file.name, loading: true }; pend[qid].push(item); box();
+    const fd = new FormData(); fd.append('file', file); fd.append('name', file.name); fd.append('allow', 'doc');
+    try {
+      const j = await (await fetch('api_upload.php', { method:'POST', body: fd })).json();
+      if (!j.success) throw new Error(j.error === 'too_large' ? t('tooBig') + (j.limit ? ' (' + j.limit + ')' : '') : t('badFile'));
+      Object.assign(item, { url: j.url, name: j.name || file.name, type: j.type, size: j.size, loading: false });
+    } catch (e) {
+      pend[qid].splice(pend[qid].indexOf(item), 1); toast(file.name + '：' + e.message, 4000);
+    }
+    box();
+  }));
 }
 function closeM(id) { document.getElementById(id).classList.remove('show'); }
 
