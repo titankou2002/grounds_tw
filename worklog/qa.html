@@ -65,6 +65,10 @@
   .q-actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; align-items:center; }
   .add-q { display:flex; gap:6px; padding:10px 14px 14px 48px; border-top:1px solid var(--line); }
   .add-topic { text-align:center; margin:20px 0 40px; }
+  html.jp .tools, html.jp .x, html.jp .add-q, html.jp .add-topic, html.jp .q-actions, html.jp .r .link[onclick*="del_reply"] { display:none !important; }
+  html.jp .ed { cursor:inherit; } html.jp .ed:hover { background:none; }
+  html.jp .t-note:empty { display:none; }
+  html.jp .q-row { cursor:pointer; } html.jp .q-row:hover { background:#fafbfc; }
   .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:50; padding:14px; }
   .modal-bg.show { display:flex; }
   .modal { background:#fff; border-radius:12px; width:100%; max-width:560px; padding:18px; max-height:90vh; overflow:auto; }
@@ -132,6 +136,10 @@ let lang = qp.get('lang') || localStorage.getItem('qa_lang') || 'tw';
 if (!L[lang]) lang = 'tw';
 // 用 ?lang=ja 或 ?lang=cn 打開的人算日本那邊，其他算台灣
 const SIDE = ['ja','cn'].includes(qp.get('lang')) ? 'jp' : 'tw';
+// 日本那邊只能看和回覆，不能改題目
+const JP = SIDE === 'jp';
+const CE = JP ? '' : 'contenteditable="plaintext-only"';
+if (JP) document.documentElement.classList.add('jp');
 let data = { topics: [] };
 const openQ = new Set(JSON.parse(sessionStorage.getItem('qa_open') || '[]'));
 let busy = false;
@@ -187,7 +195,7 @@ function render() {
     return `<section class="topic" id="${tp.id}">
       <div class="t-head">
         <div class="t-num">${i+1}</div>
-        <div class="t-title ed" contenteditable="plaintext-only" spellcheck="false" data-op="title" data-topic="${tp.id}">${esc(txt(tp.title))}</div>
+        <div class="t-title ed" ${CE} spellcheck="false" data-op="title" data-topic="${tp.id}">${esc(txt(tp.title))}</div>
         <div class="t-count">${t('progress')(done, qs.length)}</div>
         <div class="tools">
           <button title="↑" onclick="api({op:'move_topic',topic:'${tp.id}',dir:-1})">↑</button>
@@ -195,7 +203,7 @@ function render() {
           <button title="×" onclick="if(confirm(t('delTopic')))api({op:'del_topic',topic:'${tp.id}'})">×</button>
         </div>
       </div>
-      <div class="t-note ed" contenteditable="plaintext-only" spellcheck="false" data-op="note" data-topic="${tp.id}" data-ph="${t('note')}">${esc(note)}</div>
+      <div class="t-note ed" ${CE} spellcheck="false" data-op="note" data-topic="${tp.id}" data-ph="${t('note')}">${esc(note)}</div>
       ${qs.map((q, j) => qHtml(tp, q, i, j)).join('')}
       <div class="add-q">
         <input type="text" id="aq-${tp.id}" placeholder="${t('addQ')}" onkeydown="if(event.key==='Enter'&&!event.isComposing)addQ('${tp.id}')">
@@ -209,10 +217,10 @@ function qHtml(tp, q, i, j) {
   const st = qState(q); const open = openQ.has(q.id); const R = q.replies || [];
   const o = origOf(q.text);
   return `<div class="q ${st === 'done' ? 'done' : ''}">
-    <div class="q-row">
+    <div class="q-row" ${JP ? `onclick="toggleQ('${q.id}')"` : ''}>
       <div class="q-num">${i+1}-${j+1}</div>
-      <div class="q-text ed" contenteditable="plaintext-only" spellcheck="false" data-op="edit_q" data-topic="${tp.id}" data-q="${q.id}">${esc(txt(q.text))}</div>
-      <button class="pill p-${st}" onclick="toggleQ('${q.id}')" title="${t('reply')}">${t(st)}${R.length ? ' · ' + R.length : ''} ${open ? '▴' : '▾'}</button>
+      <div class="q-text ed" ${CE} spellcheck="false" data-op="edit_q" data-topic="${tp.id}" data-q="${q.id}">${esc(txt(q.text))}</div>
+      <button class="pill p-${st}" onclick="event.stopPropagation();toggleQ('${q.id}')" title="${t('reply')}">${t(st)}${R.length ? ' · ' + R.length : ''} ${open ? '▴' : '▾'}</button>
       <button class="x" title="×" onclick="delQ('${tp.id}','${q.id}',${R.length})">×</button>
     </div>
     ${open ? `<div class="thread">
@@ -239,6 +247,7 @@ function toggleQ(id) {
   openQ.has(id) ? openQ.delete(id) : openQ.add(id);
   sessionStorage.setItem('qa_open', JSON.stringify([...openQ]));
   render();
+  const box = document.getElementById('rp-' + id); if (box) box.focus(); // 打開就能直接打字
 }
 async function addQ(tid) {
   const el = document.getElementById('aq-' + tid); const v = el.value.trim(); if (!v) return;
