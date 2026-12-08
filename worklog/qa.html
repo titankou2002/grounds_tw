@@ -68,7 +68,8 @@
   .jp-link { border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:8px; padding:5px 10px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
   html.jp .jp-link { display:none; }
   html.jp .tools, html.jp .x, html.jp .add-q, html.jp .add-topic, html.jp .q-actions, html.jp .r .link[onclick*="del_reply"] { display:none !important; }
-  html.jp .ed { cursor:inherit; } html.jp .ed:hover { background:none; }
+  html.jp .ed:not([contenteditable]) { cursor:inherit; } html.jp .ed:not([contenteditable]):hover { background:none; }
+  .hist div { margin-bottom:3px; } .hist small { color:#94a3b8; margin-right:4px; }
   html.jp .t-note:empty { display:none; }
   html.jp .q-row { cursor:pointer; } html.jp .q-row:hover { background:#fafbfc; }
   .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:50; padding:14px; }
@@ -121,17 +122,17 @@ const L = {
   tw: { title:'問題清單', back:'← 日誌', addtopic:'＋ 新增議題', open:'待回覆', talk:'討論中', done:'已定案', reply:'回覆', send:'送出',
         markDone:'定案', unDone:'取消定案', addQ:'加一個問題…', add:'加入', newTopic:'新增議題', editTopic:'修改議題', topicName:'議題名稱',
         note:'說明（可以空白）', qs:'問題（一行一題）', save:'儲存', cancel:'取消', editQ:'修改問題', orig:'原文', hide:'收起',
-        me:'你是誰', name:'名字', side:'哪一邊', tw:'台灣', jp:'日本', setName:'設定名字', saving:'翻譯儲存中…', txFail:'翻譯沒成功，先存原文',
+        me:'你是誰', name:'名字', side:'哪一邊', tw:'台灣', jp:'日本', setName:'設定名字', saving:'翻譯儲存中…', txFail:'翻譯沒成功，先存原文', edited:'修改紀錄',
         delTopic:'刪除這個議題和底下所有問題？', delQ:'刪除這個問題和回覆？', delR:'刪除這則回覆？', replyPh:'寫回覆…', progress:(a,b)=>`${a}/${b} 已定案`, empty:'還沒有議題' },
   cn: { title:'问题清单', back:'← 日志', addtopic:'＋ 新增议题', open:'待回复', talk:'讨论中', done:'已定案', reply:'回复', send:'发送',
         markDone:'定案', unDone:'取消定案', addQ:'添加一个问题…', add:'添加', newTopic:'新增议题', editTopic:'修改议题', topicName:'议题名称',
         note:'说明（可以空白）', qs:'问题（一行一题）', save:'保存', cancel:'取消', editQ:'修改问题', orig:'原文', hide:'收起',
-        me:'您是谁', name:'名字', side:'哪一方', tw:'台湾', jp:'日本', setName:'设置名字', saving:'翻译保存中…', txFail:'翻译没成功，先保存原文',
+        me:'您是谁', name:'名字', side:'哪一方', tw:'台湾', jp:'日本', setName:'设置名字', saving:'翻译保存中…', txFail:'翻译没成功，先保存原文', edited:'修改记录',
         delTopic:'删除这个议题和下面所有问题？', delQ:'删除这个问题和回复？', delR:'删除这条回复？', replyPh:'写回复…', progress:(a,b)=>`${a}/${b} 已定案`, empty:'还没有议题' },
   ja: { title:'質問リスト', back:'← 日誌', addtopic:'＋ 議題を追加', open:'回答待ち', talk:'やり取り中', done:'決定', reply:'返信', send:'送信',
         markDone:'決定にする', unDone:'決定を取消', addQ:'質問を追加…', add:'追加', newTopic:'議題を追加', editTopic:'議題を編集', topicName:'議題名',
         note:'説明（空欄可）', qs:'質問（1行に1問）', save:'保存', cancel:'キャンセル', editQ:'質問を編集', orig:'原文', hide:'閉じる',
-        me:'お名前', name:'お名前', side:'所属', tw:'台湾', jp:'日本', setName:'名前を設定', saving:'翻訳・保存中…', txFail:'翻訳できなかったため原文で保存しました',
+        me:'お名前', name:'お名前', side:'所属', tw:'台湾', jp:'日本', setName:'名前を設定', saving:'翻訳・保存中…', txFail:'翻訳できなかったため原文で保存しました', edited:'編集履歴',
         delTopic:'この議題と全ての質問を削除しますか？', delQ:'この質問と返信を削除しますか？', delR:'この返信を削除しますか？', replyPh:'返信を入力…', progress:(a,b)=>`${a}/${b} 決定`, empty:'議題はまだありません' },
 };
 const qp = new URLSearchParams(location.search);
@@ -158,7 +159,7 @@ function qState(q) { return q.status === 'done' ? 'done' : ((q.replies || []).le
 async function api(body) {
   busy = true;
   try {
-    const r = await fetch(API, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) });
+    const r = await fetch(API, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ side: SIDE, ...body }) });
     const j = await r.json();
     if (!j.success) throw new Error(j.error || r.status);
     data = j.data;
@@ -169,7 +170,7 @@ async function api(body) {
   finally { busy = false; }
 }
 async function load() {
-  try { const j = await (await fetch(API + '?_=' + Date.now())).json(); if (j.success) { data = j.data; render(); } } catch (e) {}
+  try { const j = await (await fetch(API + '?side=' + SIDE + '&_=' + Date.now())).json(); if (j.success) { data = j.data; render(); } } catch (e) {}
 }
 
 function applyLabels() {
@@ -232,7 +233,8 @@ function qHtml(tp, q, i, j) {
         <div class="r-head"><span class="side ${r.side}">${t(r.side)}</span><span>${fmt(r.at)}</span>
           ${ro ? `<button class="link" onclick="this.closest('.r').querySelector('.orig').classList.toggle('show')">${t('orig')}</button>` : ''}
           <span style="flex:1"></span><button class="link" onclick="if(confirm(t('delR')))api({op:'del_reply',topic:'${tp.id}',q:'${q.id}',reply:'${r.id}'})">×</button></div>
-        <div class="r-text">${esc(txt(r.text))}</div>
+        <div class="r-text ed" ${!JP || r.side === 'jp' ? 'contenteditable="plaintext-only"' : ''} spellcheck="false" data-op="edit_reply" data-topic="${tp.id}" data-q="${q.id}" data-reply="${r.id}">${esc(txt(r.text))}</div>
+        ${!JP && (r.hist || []).length ? `<button class="link" onclick="this.nextElementSibling.classList.toggle('show')">${t('edited')} ${r.hist.length}</button><div class="orig hist">${r.hist.slice().reverse().map(h => `<div><small>${fmt(h.at)}</small> ${esc(txt(h.text))}</div>`).join('')}</div>` : ''}
         ${ro ? `<div class="orig">${esc(ro)}</div>` : ''}
       </div>`; }).join('')}
       <div class="reply-box">
@@ -306,7 +308,8 @@ document.addEventListener('focusout', async e => {
   if (el.dataset.op !== 'note' && !v) { el.innerText = el.dataset.before; return; }
   el.classList.add('saving'); toast(t('saving'), 20000);
   let body;
-  if (el.dataset.op === 'edit_q') body = { op:'edit_q', topic: tp.id, q: el.dataset.q, text: v };
+  if (el.dataset.op === 'edit_reply') body = { op:'edit_reply', topic: tp.id, q: el.dataset.q, reply: el.dataset.reply, text: v };
+  else if (el.dataset.op === 'edit_q') body = { op:'edit_q', topic: tp.id, q: el.dataset.q, text: v };
   else body = { op:'edit_topic', topic: tp.id, title: el.dataset.op === 'title' ? v : txt(tp.title), note: el.dataset.op === 'note' ? v : txt(tp.note) };
   if (await api(body)) toast('✓', 800);
 });

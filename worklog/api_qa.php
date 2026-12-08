@@ -21,6 +21,14 @@ function qa_save($f, $d) {
     file_put_contents($tmp, json_encode($d, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     rename($tmp, $f);
 }
+function qa_for($d, $side) {
+    if ($side !== 'jp') return $d;
+    foreach ($d['topics'] as $ti => $t)
+        foreach ((array)($t['questions'] ?? []) as $qi => $q)
+            foreach ((array)($q['replies'] ?? []) as $ri => $r)
+                unset($d['topics'][$ti]['questions'][$qi]['replies'][$ri]['hist'], $d['topics'][$ti]['questions'][$qi]['replies'][$ri]['editedAt']);
+    return $d;
+}
 function qa_id($p) { return $p . base_convert((string)(int)(microtime(true) * 1000), 10, 36) . bin2hex(random_bytes(2)); }
 
 function qa_http($url, $headers, $payload) {
@@ -84,7 +92,7 @@ function qa_translate(array $texts) {
 
 function qa_str($v, $max) { $v = trim((string)$v); return mb_substr($v, 0, $max); }
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET') out(['success' => true, 'data' => qa_load($FILE)]);
+if ($_SERVER['REQUEST_METHOD'] === 'GET') out(['success' => true, 'data' => qa_for(qa_load($FILE), ($_GET['side'] ?? '') === 'jp' ? 'jp' : 'tw')]);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') out(['success' => false, 'error' => 'Method'], 405);
 
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -106,6 +114,7 @@ switch ($op) {
     case 'add_q':
     case 'edit_q':
     case 'add_reply':
+    case 'edit_reply':
         $text = qa_str($in['text'] ?? '', 4000);
         if ($text === '') out(['success' => false, 'error' => 'empty'], 400);
         $tx = qa_translate([$text]);
@@ -124,8 +133,8 @@ $res = ['success' => true];
 
 $ti = isset($in['topic']) ? $findT((string)$in['topic']) : -1;
 $qi = ($ti >= 0 && isset($in['q'])) ? $findQ($ti, (string)$in['q']) : -1;
-$needT = ['edit_topic', 'del_topic', 'move_topic', 'add_q', 'edit_q', 'del_q', 'set_q', 'move_q', 'add_reply', 'del_reply'];
-$needQ = ['edit_q', 'del_q', 'set_q', 'move_q', 'add_reply', 'del_reply'];
+$needT = ['edit_topic', 'del_topic', 'move_topic', 'add_q', 'edit_q', 'del_q', 'set_q', 'move_q', 'add_reply', 'edit_reply', 'del_reply'];
+$needQ = ['edit_q', 'del_q', 'set_q', 'move_q', 'add_reply', 'edit_reply', 'del_reply'];
 if (in_array($op, $needT, true) && $ti < 0) { flock($lock, LOCK_UN); out(['success' => false, 'error' => 'no topic'], 404); }
 if (in_array($op, $needQ, true) && $qi < 0) { flock($lock, LOCK_UN); out(['success' => false, 'error' => 'no question'], 404); }
 
@@ -170,6 +179,21 @@ switch ($op) {
     case 'add_reply':
         $T[$ti]['questions'][$qi]['replies'][] = ['id' => qa_id('r'), 'name' => qa_str($in['name'] ?? '', 40) ?: ($side === 'jp' ? 'Japan' : 'Taiwan'), 'side' => $side, 'text' => $tx[0], 'at' => $now];
         break;
+    case 'edit_reply':
+        // 改回覆：舊版本存進 hist（只有台灣網頁看得到）。日本只能改日本的回覆。
+        $ok = false;
+        foreach ($T[$ti]['questions'][$qi]['replies'] as &$r) {
+            if ($r['id'] !== (string)($in['reply'] ?? '')) continue;
+            if ($side === 'jp' && ($r['side'] ?? '') !== 'jp') break;
+            $r['hist'][] = ['text' => $r['text'], 'at' => $r['editedAt'] ?? $r['at']];
+            $r['text'] = $tx[0];
+            $r['editedAt'] = $now;
+            $ok = true;
+            break;
+        }
+        unset($r);
+        if (!$ok) { flock($lock, LOCK_UN); out(['success' => false, 'error' => 'no reply'], 404); }
+        break;
     case 'del_reply':
         $R = &$T[$ti]['questions'][$qi]['replies'];
         $R = array_values(array_filter($R, function ($r) use ($in) { return $r['id'] !== (string)($in['reply'] ?? ''); }));
@@ -181,6 +205,6 @@ switch ($op) {
 }
 qa_save($FILE, $d);
 flock($lock, LOCK_UN);
-$res['data'] = $d;
+$res['data'] = qa_for($d, $side);
 $res['translated'] = $tx ? (int)min(array_map(function ($t) { return $t['tx'] ?? 0; }, $tx)) : 1;
 out($res);
