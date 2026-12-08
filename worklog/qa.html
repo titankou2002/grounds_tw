@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>grounds Taiwan Q&amp;A</title>
+<link rel="icon" href="../favicon.png">
+<style>
+  :root { --fg:#0f1419; --muted:#64748b; --line:#e5e7eb; --bg:#f6f7f9; --tw:#2563eb; --jp:#dc2626; --ok:#16a34a; --wait:#94a3b8; --talk:#f59e0b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Hiragino Sans","Noto Sans TC",sans-serif; color:var(--fg); background:var(--bg); font-size:15px; line-height:1.55; }
+  header { position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid var(--line); }
+  .bar { max-width:900px; margin:0 auto; padding:10px 14px; display:flex; align-items:center; gap:10px; }
+  .bar a.back { color:var(--muted); text-decoration:none; font-size:13px; font-weight:700; white-space:nowrap; }
+  .bar h1 { font-size:16px; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .langs { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .langs button { border:0; background:#fff; padding:5px 10px; font-size:13px; font-weight:700; cursor:pointer; color:var(--muted); }
+  .langs button.on { background:var(--fg); color:#fff; }
+  .me { border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 9px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .nav { max-width:900px; margin:0 auto; padding:0 14px 10px; display:flex; gap:6px; overflow-x:auto; }
+  .nav a { flex:none; text-decoration:none; color:var(--fg); background:var(--bg); border-radius:14px; padding:3px 10px; font-size:12.5px; font-weight:700; white-space:nowrap; }
+  .nav a small { color:var(--muted); font-weight:600; margin-left:3px; }
+  main { max-width:900px; margin:0 auto; padding:14px; }
+  .topic { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:14px; scroll-margin-top:110px; }
+  .t-head { display:flex; align-items:flex-start; gap:8px; padding:14px 14px 6px; }
+  .t-num { flex:none; width:26px; height:26px; border-radius:50%; background:var(--fg); color:#fff; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .t-title { flex:1; font-size:17px; font-weight:800; }
+  .t-count { font-size:12px; color:var(--muted); font-weight:700; white-space:nowrap; margin-top:4px; }
+  .t-note { padding:0 14px 8px 48px; color:var(--muted); font-size:13.5px; white-space:pre-wrap; }
+  .tools { display:flex; gap:2px; flex:none; }
+  .tools button { border:0; background:none; color:var(--muted); cursor:pointer; font-size:13px; padding:3px 5px; border-radius:5px; }
+  .tools button:hover { background:var(--bg); color:var(--fg); }
+  .q { border-top:1px solid var(--line); }
+  .q-row { display:flex; align-items:flex-start; gap:8px; padding:10px 14px; cursor:pointer; }
+  .q-row:hover { background:#fafbfc; }
+  .q-num { flex:none; color:var(--muted); font-size:12.5px; font-weight:700; width:32px; margin-top:2px; }
+  .q-text { flex:1; white-space:pre-wrap; }
+  .pill { flex:none; font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:10px; color:#fff; margin-top:2px; white-space:nowrap; }
+  .p-open { background:var(--wait); } .p-talk { background:var(--talk); } .p-done { background:var(--ok); }
+  .q.done .q-text { color:var(--muted); }
+  .thread { padding:4px 14px 12px 54px; }
+  .r { padding:8px 10px; border-radius:8px; margin-bottom:6px; background:var(--bg); }
+  .r.jp { background:#fef2f2; } .r.tw { background:#eff6ff; }
+  .r-head { display:flex; gap:8px; align-items:center; font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .r-head b { color:var(--fg); }
+  .side { font-size:10.5px; font-weight:800; padding:0 6px; border-radius:6px; color:#fff; }
+  .side.tw { background:var(--tw); } .side.jp { background:var(--jp); }
+  .r-text { white-space:pre-wrap; }
+  .orig { font-size:12px; color:var(--muted); border-top:1px dashed #cbd5e1; margin-top:5px; padding-top:4px; white-space:pre-wrap; display:none; }
+  .orig.show { display:block; }
+  .link { border:0; background:none; color:var(--muted); font-size:11.5px; cursor:pointer; padding:0; text-decoration:underline; }
+  .reply-box { display:flex; gap:6px; margin-top:6px; }
+  textarea, input[type=text] { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; font-size:14px; resize:vertical; background:#fff; }
+  .btn { border:0; border-radius:8px; padding:8px 14px; font-weight:800; font-size:13.5px; cursor:pointer; white-space:nowrap; background:var(--fg); color:#fff; }
+  .btn.ghost { background:#fff; color:var(--fg); border:1px solid var(--line); }
+  .btn.ok { background:var(--ok); }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  .q-actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; align-items:center; }
+  .add-q { display:flex; gap:6px; padding:10px 14px 14px 48px; border-top:1px solid var(--line); }
+  .add-topic { text-align:center; margin:20px 0 40px; }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:50; padding:14px; }
+  .modal-bg.show { display:flex; }
+  .modal { background:#fff; border-radius:12px; width:100%; max-width:560px; padding:18px; max-height:90vh; overflow:auto; }
+  .modal h3 { margin:0 0 12px; font-size:16px; }
+  .modal label { display:block; font-size:12.5px; font-weight:800; color:var(--muted); margin:10px 0 4px; }
+  .modal .row { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--fg); color:#fff; padding:9px 16px; border-radius:20px; font-size:13.5px; font-weight:700; display:none; z-index:60; }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  @media (max-width:600px) {
+    .bar h1 { font-size:14px; }
+    .t-note { padding-left:14px; }
+    .thread { padding-left:14px; }
+    .add-q { padding-left:14px; }
+    .q-num { width:28px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="back" href="./" id="l-back">← 日誌</a>
+    <h1 id="l-title">問題清單</h1>
+    <div class="langs">
+      <button data-l="tw">繁</button><button data-l="cn">简</button><button data-l="ja">日</button>
+    </div>
+    <button class="me" id="me-btn" onclick="openMe()"></button>
+  </div>
+  <div class="nav" id="nav"></div>
+</header>
+<main id="list"><div class="empty">…</div></main>
+<div class="add-topic"><button class="btn ghost" onclick="openTopic()" id="l-addtopic">＋ 新增議題</button></div>
+
+<div class="modal-bg" id="m-topic"><div class="modal">
+  <h3 id="mt-h"></h3>
+  <label id="mt-l1"></label><input type="text" id="mt-title">
+  <label id="mt-l2"></label><textarea id="mt-note" rows="2"></textarea>
+  <div id="mt-qwrap"><label id="mt-l3"></label><textarea id="mt-qs" rows="6"></textarea></div>
+  <div class="row"><button class="btn ghost" onclick="closeM('m-topic')" id="mt-cancel"></button><button class="btn" id="mt-save" onclick="saveTopic()"></button></div>
+</div></div>
+
+<div class="modal-bg" id="m-q"><div class="modal">
+  <h3 id="mq-h"></h3>
+  <textarea id="mq-text" rows="4"></textarea>
+  <div class="row"><button class="btn ghost" onclick="closeM('m-q')" id="mq-cancel"></button><button class="btn" id="mq-save" onclick="saveQ()"></button></div>
+</div></div>
+
+<div class="modal-bg" id="m-me"><div class="modal">
+  <h3 id="mm-h"></h3>
+  <label id="mm-l1"></label><input type="text" id="mm-name">
+  <label id="mm-l2"></label>
+  <div class="seg"><button class="btn ghost" data-side="tw" onclick="pickSide('tw')"></button><button class="btn ghost" data-side="jp" onclick="pickSide('jp')"></button></div>
+  <div class="row"><button class="btn" id="mm-save" onclick="saveMe()"></button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'api_qa.php';
+const L = {
+  tw: { title:'問題清單', back:'← 日誌', addtopic:'＋ 新增議題', open:'待回覆', talk:'討論中', done:'已定案', reply:'回覆', send:'送出',
+        markDone:'定案', unDone:'取消定案', addQ:'加一個問題…', add:'加入', newTopic:'新增議題', editTopic:'修改議題', topicName:'議題名稱',
+        note:'說明（可以空白）', qs:'問題（一行一題）', save:'儲存', cancel:'取消', editQ:'修改問題', orig:'原文', hide:'收起',
+        me:'你是誰', name:'名字', side:'哪一邊', tw:'台灣', jp:'日本', setName:'設定名字', saving:'翻譯儲存中…', txFail:'翻譯沒成功，先存原文',
+        delTopic:'刪除這個議題和底下所有問題？', delQ:'刪除這個問題和回覆？', delR:'刪除這則回覆？', replyPh:'寫回覆…', progress:(a,b)=>`${a}/${b} 已定案`, empty:'還沒有議題' },
+  cn: { title:'问题清单', back:'← 日志', addtopic:'＋ 新增议题', open:'待回复', talk:'讨论中', done:'已定案', reply:'回复', send:'发送',
+        markDone:'定案', unDone:'取消定案', addQ:'添加一个问题…', add:'添加', newTopic:'新增议题', editTopic:'修改议题', topicName:'议题名称',
+        note:'说明（可以空白）', qs:'问题（一行一题）', save:'保存', cancel:'取消', editQ:'修改问题', orig:'原文', hide:'收起',
+        me:'您是谁', name:'名字', side:'哪一方', tw:'台湾', jp:'日本', setName:'设置名字', saving:'翻译保存中…', txFail:'翻译没成功，先保存原文',
+        delTopic:'删除这个议题和下面所有问题？', delQ:'删除这个问题和回复？', delR:'删除这条回复？', replyPh:'写回复…', progress:(a,b)=>`${a}/${b} 已定案`, empty:'还没有议题' },
+  ja: { title:'質問リスト', back:'← 日誌', addtopic:'＋ 議題を追加', open:'回答待ち', talk:'やり取り中', done:'決定', reply:'返信', send:'送信',
+        markDone:'決定にする', unDone:'決定を取消', addQ:'質問を追加…', add:'追加', newTopic:'議題を追加', editTopic:'議題を編集', topicName:'議題名',
+        note:'説明（空欄可）', qs:'質問（1行に1問）', save:'保存', cancel:'キャンセル', editQ:'質問を編集', orig:'原文', hide:'閉じる',
+        me:'お名前', name:'お名前', side:'所属', tw:'台湾', jp:'日本', setName:'名前を設定', saving:'翻訳・保存中…', txFail:'翻訳できなかったため原文で保存しました',
+        delTopic:'この議題と全ての質問を削除しますか？', delQ:'この質問と返信を削除しますか？', delR:'この返信を削除しますか？', replyPh:'返信を入力…', progress:(a,b)=>`${a}/${b} 決定`, empty:'議題はまだありません' },
+};
+const qp = new URLSearchParams(location.search);
+let lang = qp.get('lang') || localStorage.getItem('qa_lang') || 'tw';
+if (!L[lang]) lang = 'tw';
+let me = JSON.parse(localStorage.getItem('qa_me') || 'null');
+let data = { topics: [] };
+const openQ = new Set(JSON.parse(sessionStorage.getItem('qa_open') || '[]'));
+let busy = false;
+
+const t = k => L[lang][k];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txt = m => !m ? '' : (typeof m === 'string' ? m : (m[lang] || m.tw || m.o || ''));
+const origOf = m => (m && typeof m === 'object' && m.o && m.o !== m[lang]) ? m.o : '';
+function toast(s, ms = 2200) { const el = document.getElementById('toast'); el.textContent = s; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
+function fmt(ts) { const d = new Date(ts * 1000); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function qState(q) { return q.status === 'done' ? 'done' : ((q.replies || []).length ? 'talk' : 'open'); }
+
+async function api(body) {
+  busy = true;
+  try {
+    const r = await fetch(API, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j.success) throw new Error(j.error || r.status);
+    data = j.data;
+    if (j.translated === 0) toast(t('txFail'), 3500);
+    render();
+    return true;
+  } catch (e) { toast('Error: ' + e.message, 4000); return false; }
+  finally { busy = false; }
+}
+async function load() {
+  try { const j = await (await fetch(API + '?_=' + Date.now())).json(); if (j.success) { data = j.data; render(); } } catch (e) {}
+}
+
+function applyLabels() {
+  document.documentElement.lang = lang === 'ja' ? 'ja' : (lang === 'cn' ? 'zh-Hans' : 'zh-Hant');
+  document.title = 'grounds Taiwan ' + t('title');
+  document.getElementById('l-title').textContent = 'grounds Taiwan ' + t('title');
+  document.getElementById('l-back').textContent = t('back');
+  document.getElementById('l-addtopic').textContent = t('addtopic');
+  document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  document.getElementById('me-btn').textContent = me ? `${me.name}（${t(me.side)}）` : t('setName');
+}
+
+function render() {
+  applyLabels();
+  const list = document.getElementById('list');
+  const nav = document.getElementById('nav');
+  const T = data.topics || [];
+  if (!T.length) { list.innerHTML = `<div class="empty">${t('empty')}</div>`; nav.innerHTML = ''; return; }
+  nav.innerHTML = T.map((tp, i) => {
+    const qs = tp.questions || []; const d = qs.filter(q => q.status === 'done').length;
+    return `<a href="#${tp.id}">${i+1}. ${esc(txt(tp.title))}<small>${d}/${qs.length}</small></a>`;
+  }).join('');
+  list.innerHTML = T.map((tp, i) => {
+    const qs = tp.questions || [];
+    const done = qs.filter(q => q.status === 'done').length;
+    const note = txt(tp.note);
+    return `<section class="topic" id="${tp.id}">
+      <div class="t-head">
+        <div class="t-num">${i+1}</div>
+        <div class="t-title">${esc(txt(tp.title))}</div>
+        <div class="t-count">${t('progress')(done, qs.length)}</div>
+        <div class="tools">
+          <button title="↑" onclick="api({op:'move_topic',topic:'${tp.id}',dir:-1})">↑</button>
+          <button title="↓" onclick="api({op:'move_topic',topic:'${tp.id}',dir:1})">↓</button>
+          <button title="✎" onclick="openTopic('${tp.id}')">✎</button>
+          <button title="×" onclick="if(confirm(t('delTopic')))api({op:'del_topic',topic:'${tp.id}'})">×</button>
+        </div>
+      </div>
+      ${note ? `<div class="t-note">${esc(note)}</div>` : ''}
+      ${qs.map((q, j) => qHtml(tp, q, i, j)).join('')}
+      <div class="add-q">
+        <input type="text" id="aq-${tp.id}" placeholder="${t('addQ')}" onkeydown="if(event.key==='Enter'&&!event.isComposing)addQ('${tp.id}')">
+        <button class="btn ghost" onclick="addQ('${tp.id}')">${t('add')}</button>
+      </div>
+    </section>`;
+  }).join('');
+}
+
+function qHtml(tp, q, i, j) {
+  const st = qState(q); const open = openQ.has(q.id); const R = q.replies || [];
+  const o = origOf(q.text);
+  return `<div class="q ${st === 'done' ? 'done' : ''}">
+    <div class="q-row" onclick="toggleQ('${q.id}')">
+      <div class="q-num">${i+1}-${j+1}</div>
+      <div class="q-text">${esc(txt(q.text))}</div>
+      <span class="pill p-${st}">${t(st)}${R.length ? ' · ' + R.length : ''}</span>
+    </div>
+    ${open ? `<div class="thread">
+      ${o ? `<button class="link" onclick="this.nextElementSibling.classList.toggle('show')">${t('orig')}</button><div class="orig">${esc(o)}</div>` : ''}
+      ${R.map(r => { const ro = origOf(r.text); return `<div class="r ${r.side}">
+        <div class="r-head"><span class="side ${r.side}">${t(r.side)}</span><b>${esc(r.name)}</b><span>${fmt(r.at)}</span>
+          ${ro ? `<button class="link" onclick="this.closest('.r').querySelector('.orig').classList.toggle('show')">${t('orig')}</button>` : ''}
+          <span style="flex:1"></span><button class="link" onclick="if(confirm(t('delR')))api({op:'del_reply',topic:'${tp.id}',q:'${q.id}',reply:'${r.id}'})">×</button></div>
+        <div class="r-text">${esc(txt(r.text))}</div>
+        ${ro ? `<div class="orig">${esc(ro)}</div>` : ''}
+      </div>`; }).join('')}
+      <div class="reply-box">
+        <textarea id="rp-${q.id}" rows="2" placeholder="${t('replyPh')}"></textarea>
+        <button class="btn" onclick="sendReply('${tp.id}','${q.id}',this)">${t('send')}</button>
+      </div>
+      <div class="q-actions">
+        <button class="btn ${st === 'done' ? 'ghost' : 'ok'}" onclick="api({op:'set_q',topic:'${tp.id}',q:'${q.id}',status:'${st === 'done' ? 'open' : 'done'}'})">${st === 'done' ? t('unDone') : '✓ ' + t('markDone')}</button>
+        <span style="flex:1"></span>
+        <div class="tools">
+          <button onclick="api({op:'move_q',topic:'${tp.id}',q:'${q.id}',dir:-1})">↑</button>
+          <button onclick="api({op:'move_q',topic:'${tp.id}',q:'${q.id}',dir:1})">↓</button>
+          <button onclick="openQEdit('${tp.id}','${q.id}')">✎</button>
+          <button onclick="if(confirm(t('delQ')))api({op:'del_q',topic:'${tp.id}',q:'${q.id}'})">×</button>
+        </div>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+function toggleQ(id) {
+  openQ.has(id) ? openQ.delete(id) : openQ.add(id);
+  sessionStorage.setItem('qa_open', JSON.stringify([...openQ]));
+  render();
+}
+async function addQ(tid) {
+  const el = document.getElementById('aq-' + tid); const v = el.value.trim(); if (!v) return;
+  el.disabled = true; toast(t('saving'), 20000);
+  const ok = await api({ op:'add_q', topic: tid, text: v, side: me?.side });
+  if (ok) toast('✓', 800);
+}
+async function sendReply(tid, qid, btn) {
+  if (!me) { openMe(() => sendReply(tid, qid, btn)); return; }
+  const el = document.getElementById('rp-' + qid); const v = el.value.trim(); if (!v) return;
+  btn.disabled = true; toast(t('saving'), 20000);
+  const ok = await api({ op:'add_reply', topic: tid, q: qid, text: v, name: me.name, side: me.side });
+  if (ok) toast('✓', 800);
+}
+
+// 議題 新增／修改
+let editTid = null;
+function openTopic(tid) {
+  editTid = tid || null;
+  const tp = tid ? data.topics.find(x => x.id === tid) : null;
+  document.getElementById('mt-h').textContent = tp ? t('editTopic') : t('newTopic');
+  document.getElementById('mt-l1').textContent = t('topicName');
+  document.getElementById('mt-l2').textContent = t('note');
+  document.getElementById('mt-l3').textContent = t('qs');
+  document.getElementById('mt-cancel').textContent = t('cancel');
+  document.getElementById('mt-save').textContent = t('save');
+  document.getElementById('mt-title').value = tp ? txt(tp.title) : '';
+  document.getElementById('mt-note').value = tp ? txt(tp.note) : '';
+  document.getElementById('mt-qs').value = '';
+  document.getElementById('mt-qwrap').style.display = tp ? 'none' : '';
+  document.getElementById('m-topic').classList.add('show');
+}
+async function saveTopic() {
+  const title = document.getElementById('mt-title').value.trim(); if (!title) return;
+  const note = document.getElementById('mt-note').value.trim();
+  const qs = document.getElementById('mt-qs').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const b = document.getElementById('mt-save'); b.disabled = true; b.textContent = t('saving');
+  const ok = await api(editTid ? { op:'edit_topic', topic: editTid, title, note } : { op:'add_topic', title, note, questions: qs });
+  b.disabled = false; b.textContent = t('save');
+  if (ok) closeM('m-topic');
+}
+
+// 問題 修改
+let editQ = null;
+function openQEdit(tid, qid) {
+  editQ = [tid, qid];
+  const q = data.topics.find(x => x.id === tid).questions.find(x => x.id === qid);
+  document.getElementById('mq-h').textContent = t('editQ');
+  document.getElementById('mq-cancel').textContent = t('cancel');
+  document.getElementById('mq-save').textContent = t('save');
+  document.getElementById('mq-text').value = txt(q.text);
+  document.getElementById('m-q').classList.add('show');
+}
+async function saveQ() {
+  const v = document.getElementById('mq-text').value.trim(); if (!v) return;
+  const b = document.getElementById('mq-save'); b.disabled = true; b.textContent = t('saving');
+  const ok = await api({ op:'edit_q', topic: editQ[0], q: editQ[1], text: v });
+  b.disabled = false; b.textContent = t('save');
+  if (ok) closeM('m-q');
+}
+
+// 名字
+let meSide = 'tw', meNext = null;
+function openMe(next) {
+  meNext = next || null;
+  meSide = me?.side || (lang === 'tw' ? 'tw' : 'jp');
+  document.getElementById('mm-h').textContent = t('me');
+  document.getElementById('mm-l1').textContent = t('name');
+  document.getElementById('mm-l2').textContent = t('side');
+  document.getElementById('mm-save').textContent = t('save');
+  document.getElementById('mm-name').value = me?.name || '';
+  document.querySelectorAll('[data-side]').forEach(b => b.textContent = t(b.dataset.side));
+  pickSide(meSide);
+  document.getElementById('m-me').classList.add('show');
+}
+function pickSide(s) { meSide = s; document.querySelectorAll('[data-side]').forEach(b => b.className = 'btn ' + (b.dataset.side === s ? '' : 'ghost')); }
+function saveMe() {
+  const n = document.getElementById('mm-name').value.trim(); if (!n) return;
+  me = { name: n, side: meSide }; localStorage.setItem('qa_me', JSON.stringify(me));
+  closeM('m-me'); render();
+  if (meNext) { const f = meNext; meNext = null; f(); }
+}
+function closeM(id) { document.getElementById(id).classList.remove('show'); }
+
+document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('qa_lang', lang); render(); });
+document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
+
+// 每 30 秒更新一次（正在打字或有視窗開著時不更新）
+setInterval(() => {
+  if (busy || document.hidden || document.querySelector('.modal-bg.show')) return;
+  const a = document.activeElement; if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && a.value) return;
+  load();
+}, 30000);
+
+applyLabels();
+load();
+</script>
+</body>
+</html>

@@ -44,6 +44,9 @@ jobs:
             **/grounds_data.json.tmp.*
             **/grounds_data.lock
             store_overrides.json
+            qa_data.json
+            **/qa_data.json
+            **/qa_data.lock
             **/store_overrides.json
             **/.wl_pw
             **/.wl_secret

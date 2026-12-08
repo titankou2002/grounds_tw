@@ -2306,7 +2306,7 @@
     .sc-menu button:hover { background:#f1f5f9; }
     .sc-menu button.danger { color:#dc2626; }
     /* 電腦版（寬螢幕）：REPORT 在左、MAP 在右，同時顯示，不用切換 */
-    @media (min-width: 1280px) {
+    @media (min-width: 99999px) { /* 找店面已結束，關閉雙欄 */
       main.main-body { max-width: 1840px; display: grid; grid-template-columns: minmax(420px, 4fr) minmax(0, 6fr); gap: 20px; align-items: start; }
       main.main-body > #tab-feed, main.main-body > #tab-store { display: block !important; min-width: 0; }
       main.main-body > #tab-store { position: sticky; top: 76px; }
@@ -2328,7 +2328,7 @@
     .feed-dist-chip i { width:7px; height:7px; border-radius:50%; display:inline-block; }
     .feed-dist-chip.active { background:#0f1419; color:#fff; border-color:#0f1419; }
     #dual-tools { display:none; gap:8px; align-items:center; }
-    @media (min-width: 1280px) {
+    @media (min-width: 99999px) { /* 找店面已結束，關閉雙欄 */
       #dual-tools { display:flex; }
       main.main-body > #tab-store #quick-store-url, main.main-body > #tab-store .store-add-bar .btn-submit, main.main-body > #tab-store #btn-open-compare { display: none !important; }
     }
@@ -2396,13 +2396,13 @@
           <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
           <span class="tab-title">REPORT</span>
         </button>
-        <button class="nav-tab-btn" id="btn-tab-store" onclick="switchNavTab('store')">
+        <button class="nav-tab-btn" id="btn-tab-store" onclick="switchNavTab('store')" style="display:none;">
           <svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
           <span class="tab-title">MAP</span>
         </button>
-        <button class="nav-tab-btn" id="btn-tab-board" onclick="switchNavTab('board')" style="display:none;">
+        <button class="nav-tab-btn" id="btn-tab-board" onclick="location.href='qa.html'+(state.langMode==='ja'?'?lang=ja':'')">
           <svg class="icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line></svg>
-          <span class="tab-title">BOARD</span>
+          <span class="tab-title">Q&amp;A</span>
         </button>
       </nav>
     </div>
@@ -3929,7 +3929,7 @@ function applyGlobalLanguageTexts() {
   const tabStoreTitle = document.querySelector('#btn-tab-store .tab-title');
   if (tabStoreTitle) tabStoreTitle.textContent = isJa ? 'MAP (店舗)' : 'MAP';
   const tabBoardTitle = document.querySelector('#btn-tab-board .tab-title');
-  if (tabBoardTitle) tabBoardTitle.textContent = isJa ? 'BOARD (審議)' : 'BOARD';
+  if (tabBoardTitle) tabBoardTitle.textContent = isJa ? 'Q&A (質問)' : 'Q&A';
 
   const bfAll = document.getElementById('bf-label-all');
   if (bfAll) bfAll.textContent = isJa ? 'すべて' : '全部';
@@ -3982,7 +3982,7 @@ function toggleActiveMember() {
 }
 
 // --- Navigation Tabs (REPORT / MAP / BOARD) ---
-const isDualPane = () => window.matchMedia('(min-width: 1280px)').matches;
+const isDualPane = () => false; // 找店面已結束，不再並排 MAP
 function switchNavTab(tabId) {
   if (isDualPane() && tabId !== 'board') {
     // 寬螢幕：REPORT 與 MAP 並排，不切換頁面
@@ -4543,7 +4543,7 @@ function linkifyUserText(text, lang) {
       const label = store ? ((lang === 'ja' && (store.titleJa || store.title)) ? (store.titleJa || store.title) : (store.title || href)) : href;
       const detected = detectStorePlatform(href);
       const id = store ? store.id : (detected && detected.platform !== 'general' ? detected.propId : '');
-      const click = id ? ' onclick="event.preventDefault(); gotoStoreOnMap(' + jsArg(id) + ')"' : '';
+      const click = id ? ' onclick="event.preventDefault(); openStoreDetailModal(' + jsArg(id) + ')"' : '';
       out += '<a href="' + escapeHtml(href) + '" class="post-property-link"' + click + '>🏢 ' + escapeHtml(label) + '</a>';
     } else if (href) {
       out += '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(href) + '</a>';
@@ -7806,9 +7806,7 @@ const isRealScrape = j => !!(j && j.success && !j.fallback && !j.unverified && N
 // 點動態裡的店面連結／卡片：切到 MAP 分頁並定位到該店面
 // REPORT 的店面卡片：寬螢幕直接開浮動詳情並讓右邊地圖定位；窄螢幕維持切到 MAP
 function openStoreFromFeed(storeId) {
-  if (!isDualPane()) { gotoStoreOnMap(storeId); return; }
-  focusStoreMap(storeId);
-  openStoreDetailModal(storeId);
+  openStoreDetailModal(storeId); // 找店面已結束：只開詳情，不切 MAP
 }
 
 function gotoStoreOnMap(storeId) {
