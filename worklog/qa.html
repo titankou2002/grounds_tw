@@ -65,6 +65,8 @@
   .q-actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; align-items:center; }
   .add-q { display:flex; gap:6px; padding:10px 14px 14px 48px; border-top:1px solid var(--line); }
   .add-topic { text-align:center; margin:20px 0 40px; }
+  .jp-link { border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:8px; padding:5px 10px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  html.jp .jp-link { display:none; }
   html.jp .tools, html.jp .x, html.jp .add-q, html.jp .add-topic, html.jp .q-actions, html.jp .r .link[onclick*="del_reply"] { display:none !important; }
   html.jp .ed { cursor:inherit; } html.jp .ed:hover { background:none; }
   html.jp .t-note:empty { display:none; }
@@ -93,6 +95,7 @@
   <div class="bar">
     <a class="back" href="./" id="l-back">← 日誌</a>
     <h1 id="l-title">問題清單</h1>
+    <button class="jp-link" onclick="jpLink()">日本回覆連結</button>
     <div class="langs">
       <button data-l="tw">繁</button><button data-l="cn">简</button><button data-l="ja">日</button>
     </div>
@@ -308,6 +311,16 @@ document.addEventListener('focusout', async e => {
   if (await api(body)) toast('✓', 800);
 });
 function delQ(tid, qid, n) { if (n && !confirm(t('delQ'))) return; api({ op:'del_q', topic: tid, q: qid }); }
+// 複製日本專用網址，同時開新分頁
+function jpLink() {
+  const url = location.origin + location.pathname + '?lang=ja';
+  const done = () => toast('已複製：' + url, 3000);
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(done).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {} ta.remove();
+  });
+  window.open(url, '_blank');
+}
 function closeM(id) { document.getElementById(id).classList.remove('show'); }
 
 document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('qa_lang', lang); render(); });
